@@ -206,7 +206,8 @@ svg.chart text{direction:ltr;unicode-bidi:isolate}
 .day-card .dl{grid-template-columns:1fr auto;font-size:.85rem;gap:.35rem .6rem}
 
 /* العلامة التجارية */
-.brand__mark img{object-fit:contain;padding:3px;background:#fff}
+.brand__mark{background:var(--primary-dark);border:1px solid rgba(255,255,255,.18)}
+.brand__mark img{object-fit:contain;padding:4px;background:transparent}
 .brand__name{font-weight:800;letter-spacing:.02em}
 .hero__media{border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow);background:#fff}
 .hero__media img{width:100%;height:auto;display:block}
