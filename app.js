@@ -530,8 +530,11 @@ async function seedDemoData() {
     if (state.api.addReadingsBulk) await state.api.addReadingsBulk(all);
     else for (const r of all) await state.api.addReading(r);
     await loadAll(); render();
-    msg.className = "notice notice--ok";
-    msg.innerHTML = "تم. العملاء: <span dir=ltr>client1@coldroom.demo / client1234</span> و <span dir=ltr>client2@coldroom.demo / client1234</span> — " + all.length + " قراءة.";
+    const done = document.getElementById("seedMsg");
+    if (done) {
+      done.className = "notice notice--ok";
+      done.innerHTML = "تم. العملاء: <span dir=ltr>client1@coldroom.demo / client1234</span> و <span dir=ltr>client2@coldroom.demo / client1234</span> — " + all.length + " قراءة.";
+    }
   } catch (err) {
     msg.className = "notice notice--danger";
     msg.textContent = "حصل خطأ: " + (err.message || err.code || err);
