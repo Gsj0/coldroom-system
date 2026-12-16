@@ -1,0 +1,53 @@
+rules_version = '2';
+
+// قواعد أمان قاعدة البيانات — الحماية هنا في القاعدة نفسها، مش في الواجهة.
+// الفكرة: كل مستخدم عنده مستند في users فيه role (admin أو client).
+// العميل بيقرا بياناته هو بس. الأدمن بيقرا كل حاجة وهو الوحيد اللي بيضيف وحدات أو يغيّر حدود.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function me() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function isAdmin() {
+      return signedIn() && me().role == 'admin';
+    }
+    function myClientId() {
+      return me().clientId;
+    }
+
+    // ملفات المستخدمين: كل واحد يقرا ملفه، والأدمن يقرا ويكتب الكل
+    match /users/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // العملاء: العميل يقرا بياناته، الأدمن الكل
+    match /clients/{clientId} {
+      allow read: if isAdmin() || (signedIn() && myClientId() == clientId);
+      allow create, update, delete: if isAdmin();
+    }
+
+    // الوحدات: العميل يقرا وحداته، الأدمن يقرا ويضيف ويعدّل الكل
+    match /units/{unitId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.clientId == myClientId());
+      allow create, update, delete: if isAdmin();
+
+      // القراءات: نفس منطق الوحدة الأم
+      match /readings/{readingId} {
+        allow read: if isAdmin() ||
+          (signedIn() && get(/databases/$(database)/documents/units/$(unitId)).data.clientId == myClientId());
+        allow create, update, delete: if isAdmin();
+      }
+    }
+
+    // أي حاجة تانية: ممنوعة
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

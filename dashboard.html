@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة العملاء — شركة التبريد</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<script src="config.js"></script>
+</head>
+<body>
+
+<!-- تسجيل الدخول -->
+<div class="login-shell" id="loginView">
+  <div class="login-card">
+    <div class="brand" style="margin-bottom:1rem">
+      <span class="brand__mark" data-brand="logoMark">تبريد</span>
+      <span data-brand="name">اسم الشركة</span>
+    </div>
+    <h2 style="font-size:1.3rem">دخول العملاء</h2>
+    <p class="small muted">الحسابات بتتعمل من إدارة الشركة. مفيش تسجيل ذاتي.</p>
+    <form id="loginForm">
+      <div class="field">
+        <label for="lEmail">الإيميل</label>
+        <input id="lEmail" type="email" autocomplete="username" required placeholder="name@example.com" dir="ltr">
+      </div>
+      <div class="field">
+        <label for="lPass">كلمة السر</label>
+        <input id="lPass" type="password" autocomplete="current-password" required placeholder="••••••••" dir="ltr">
+      </div>
+      <button class="btn btn--block" type="submit" id="loginBtn">دخول</button>
+      <div id="loginMsg" class="notice notice--danger hidden" style="margin-top:.9rem"></div>
+    </form>
+    <div id="demoHint" class="notice notice--warn hidden" style="margin-top:1rem;display:block"></div>
+    <p class="small muted" style="margin-top:1rem"><a href="index.html">← رجوع للموقع</a></p>
+  </div>
+</div>
+
+<!-- التطبيق -->
+<div class="app-shell hidden" id="appView">
+  <header class="app-header">
+    <div class="wrap app-header__row">
+      <a class="brand" href="index.html" style="font-size:.98rem">
+        <span class="brand__mark" data-brand="logoMark">تبريد</span>
+        <span data-brand="name">اسم الشركة</span>
+      </a>
+      <span class="app-header__spacer"></span>
+      <span class="pill" id="rolePill">—</span>
+      <span class="pill badge-demo" id="modePill">بيانات تجريبية</span>
+      <span class="small muted" id="userEmail" dir="ltr"></span>
+      <button class="btn btn--ghost btn--sm" id="logoutBtn">خروج</button>
+    </div>
+  </header>
+  <main class="app-main">
+    <div class="wrap">
+      <div class="notice notice--warn" id="demoBanner">
+        <span>⚠</span>
+        <span><b>بيانات تجريبية.</b> كل القراءات المعروضة هنا مولّدة آليًا للعرض، ومش جاية من أجهزة مركّبة في أي مكان.</span>
+      </div>
+      <div class="app-tabs" id="tabs" role="tablist"></div>
+      <div id="viewRoot"></div>
+    </div>
+  </main>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
