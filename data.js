@@ -220,12 +220,11 @@ async function makeFirebaseApi() {
       return snap.docs.map(d => ({ id: d.id, ...d.data() }));
     },
     async listUnits(clientId) {
+      // من غير orderBy مع where عشان مانحتاجش فهرس مركب: الترتيب بيحصل بعد القراءة
       const col = F.collection(db, "units");
-      const q = clientId
-        ? F.query(col, F.where("clientId", "==", clientId), F.orderBy("name"))
-        : F.query(col, F.orderBy("name"));
+      const q = clientId ? F.query(col, F.where("clientId", "==", clientId)) : F.query(col);
       const snap = await F.getDocs(q);
-      return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      return snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name), "ar"));
     },
     async getReadings(unitIds, sinceMs) {
       const out = [];
