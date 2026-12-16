@@ -6,7 +6,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const n1 = (v) => (isFinite(v) ? (Math.round(v * 10) / 10).toFixed(1) : "—");
 const pct = (v) => (isFinite(v) ? Math.round(v) + "%" : "—");
-const dt = (ts) => new Date(ts).toLocaleString("ar-EG", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const dt = (ts) => new Date(ts).toLocaleString("ar-EG-u-nu-latn", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const L = (s) => '<span dir="ltr">' + s + "</span>";
 const dayKey = (ts) => { const d = new Date(ts); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const dayLabel = (key) => { const [y, m, d] = key.split("-"); return d + "/" + m; };
 const STATE_LABEL = { ok: "تمام", warn: "تحذير", fault: "خطر", unknown: "مفيش قراءة" };
@@ -141,11 +142,11 @@ function unitCard(u) {
       <span class="pill ${STATE_PILL[st]}">${STATE_LABEL[st]}</span>
     </div>
     <div class="readings">
-      <div class="reading"><b>${r ? n1(r.tempC) + "°" : "—"}</b><span>حرارة</span></div>
-      <div class="reading"><b>${r ? n1(r.currentA) : "—"}</b><span>أمبير</span></div>
-      <div class="reading"><b>${r ? n1(r.pressureBar) : "—"}</b><span>ضغط بار</span></div>
+      <div class="reading"><b>${L(r ? n1(r.tempC) + "°" : "—")}</b><span>حرارة</span></div>
+      <div class="reading"><b>${L(r ? n1(r.currentA) : "—")}</b><span>أمبير</span></div>
+      <div class="reading"><b>${L(r ? n1(r.pressureBar) : "—")}</b><span>ضغط بار</span></div>
     </div>
-    <div class="small muted">آخر قراءة: ${r ? dt(r.ts) : "مفيش"}</div>
+    <div class="small muted">آخر قراءة: ${r ? L(dt(r.ts)) : "مفيش"}</div>
   </article>`;
 }
 
@@ -156,10 +157,10 @@ function kpis(units) {
   const warns = units.filter(u => unitState(lastOf(u.id), u.thresholds) === "warn").length;
   const lastTs = Math.max(0, ...state.readings.map(r => r.ts));
   return `<div class="kpi-grid" style="margin-bottom:1.2rem">
-    <div class="kpi"><b>${units.length}</b><span>وحدات</span></div>
-    <div class="kpi"><b style="color:var(--danger)">${faults}</b><span>وحدات في خطر</span></div>
-    <div class="kpi"><b style="color:var(--warn)">${warns}</b><span>وحدات في تحذير</span></div>
-    <div class="kpi"><b style="font-size:1rem">${lastTs ? dt(lastTs) : "—"}</b><span>آخر قراءة وصلت</span></div>
+    <div class="kpi"><b>${L(units.length)}</b><span>وحدات</span></div>
+    <div class="kpi"><b style="color:var(--danger)">${L(faults)}</b><span>وحدات في خطر</span></div>
+    <div class="kpi"><b style="color:var(--warn)">${L(warns)}</b><span>وحدات في تحذير</span></div>
+    <div class="kpi"><b style="font-size:1rem">${lastTs ? L(dt(lastTs)) : "—"}</b><span>آخر قراءة وصلت</span></div>
   </div>`;
 }
 
@@ -167,11 +168,13 @@ function chartSection(units) {
   const M = METRICS[state.metric];
   const since = Date.now() - state.range * 3600 * 1000;
   const charts = units.map(u => {
-    const pts = (state.byUnit[u.id] || []).filter(r => r.ts >= since).map(r => ({ ts: r.ts, value: r[M.key] }));
-    const bucketed = state.range > 24 ? bucket(pts, 3600 * 1000) : pts;
     const th = { ...DEFAULTS.thresholds, ...(u.thresholds || {}) };
     return `<div class="chart-box">
-      <div class="chart-box__head"><b>${esc(u.name)}</b><span class="small muted">${M.label} (${M.unit})</span></div>
+      <div class="chart-box__head"><b>${esc(u.name)}</b><span class="small muted">${M.label} ${L("(" + M.unit + ")")}</span></div>
+      <div class="chart-legend">
+        <span><i style="background:#C77A11"></i>الحد الأدنى ${L(th[M.th[0]])}</span>
+        <span><i style="background:#C0392B"></i>الحد الأعلى ${L(th[M.th[1]])}</span>
+      </div>
       <div data-chart="${u.id}"></div>
     </div>`;
   }).join("");
@@ -185,8 +188,8 @@ function chartSection(units) {
       drawLineChart(host, {
         points: bucketed, color: M.color, unit: M.unit, xMode: state.range > 24 ? "week" : "day",
         thresholds: [
-          { value: th[M.th[0]], label: "الحد الأدنى " + th[M.th[0]], color: "#C77A11" },
-          { value: th[M.th[1]], label: "الحد الأعلى " + th[M.th[1]], color: "#C0392B" }
+          { value: th[M.th[0]], color: "#C77A11" },
+          { value: th[M.th[1]], color: "#C0392B" }
         ]
       });
     });
@@ -236,20 +239,23 @@ function clientReports() {
   const rows = state.units.map(u => {
     const s = dayStats(u, from, to);
     return `<tr><td>${esc(u.name)}</td>${s
-      ? `<td>${n1(s.tMin)} / ${n1(s.tAvg)} / ${n1(s.tMax)}</td><td>${n1(s.cAvg)} / ${n1(s.cMax)}</td>
-         <td>${n1(s.pMin)} / ${n1(s.pMax)}</td><td>${pct(s.run)}</td>
-         <td>${s.alerts ? '<span class="pill pill--warn">' + s.alerts + '</span>' : '<span class="pill pill--ok">٠</span>'}</td>`
-      : `<td colspan="5" class="muted">مفيش قراءات في اليوم ده</td>`}</tr>`;
+      ? `<td>${L(n1(s.tMin) + " / " + n1(s.tAvg) + " / " + n1(s.tMax))}</td>
+         <td>${L(n1(s.cAvg) + " / " + n1(s.cMax))}</td>
+         <td>${L(n1(s.pMin) + " / " + n1(s.pMax))}</td>
+         <td>${L(pct(s.run))}</td>
+         <td>${s.alerts ? '<span class="pill pill--warn">' + L(s.alerts) + '</span>' : '<span class="pill pill--ok">0</span>'}</td>`
+      : `<td colspan="5" class="muted">لا توجد قراءات في اليوم المختار</td>`}</tr>`;
   }).join("");
 
-  // تقرير شهري (آخر 30 يوم)
+  // تقرير شهري: بس الأيام اللي فيها قراءات فعلاً
   const days = [];
   const today = new Date();
   for (let i = 29; i >= 0; i--) {
     const dd = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
     days.push(dayKey(dd.getTime()));
   }
-  const monthly = days.map(key => {
+  const withData = [];
+  days.forEach(key => {
     const [yy, mm, dd] = key.split("-").map(Number);
     const f = new Date(yy, mm - 1, dd).getTime(), t2 = f + 24 * 3600 * 1000;
     let tSum = 0, tN = 0, tMax = -Infinity, cMax = 0, al = 0;
@@ -258,10 +264,15 @@ function clientReports() {
       if (!s) return;
       tSum += s.tAvg * s.n; tN += s.n; tMax = Math.max(tMax, s.tMax); cMax = Math.max(cMax, s.cMax); al += s.alerts;
     });
-    if (!tN) return `<tr><td>${dayLabel(key)}</td><td colspan="4" class="muted">—</td></tr>`;
-    return `<tr><td>${dayLabel(key)}</td><td>${n1(tSum / tN)}</td><td>${n1(tMax)}</td><td>${n1(cMax)}</td>
-      <td>${al ? '<span class="pill pill--warn">' + al + '</span>' : '<span class="pill pill--ok">٠</span>'}</td></tr>`;
-  }).join("");
+    if (tN) withData.push({ key, avg: tSum / tN, tMax, cMax, al });
+  });
+  const monthly = withData.length
+    ? withData.map(r => `<tr><td>${L(dayLabel(r.key))}</td><td>${L(n1(r.avg))}</td><td>${L(n1(r.tMax))}</td><td>${L(n1(r.cMax))}</td>
+        <td>${r.al ? '<span class="pill pill--warn">' + L(r.al) + '</span>' : '<span class="pill pill--ok">0</span>'}</td></tr>`).join("")
+    : `<tr><td colspan="5" class="muted center" style="padding:1.2rem">لا توجد قراءات مسجّلة في آخر ٣٠ يوم</td></tr>`;
+  const rangeNote = withData.length
+    ? `أيام فيها قراءات: ${L(dayLabel(withData[0].key))} إلى ${L(dayLabel(withData[withData.length - 1].key))} — ${L(withData.length)} يوم`
+    : `مفيش قراءات في آخر ٣٠ يوم`;
 
   return `<div class="chart-box">
       <div class="chart-box__head">
@@ -277,6 +288,7 @@ function clientReports() {
     </div>
     <div class="chart-box">
       <div class="chart-box__head"><b>تقرير شهري — آخر ٣٠ يوم</b><span class="small muted">متوسط كل الوحدات</span></div>
+      <div class="small muted" style="margin-bottom:.6rem">${rangeNote}</div>
       <div class="table-wrap" style="border:0">
         <table><thead><tr><th>اليوم</th><th>متوسط الحرارة</th><th>أعلى حرارة</th><th>أعلى أمبير</th><th>تنبيهات</th></tr></thead>
         <tbody>${monthly}</tbody></table>
@@ -302,18 +314,18 @@ function adminOverview() {
     return `<tr>
       <td>${esc(clientName(u.clientId))}</td>
       <td>${esc(u.name)}<div class="small muted">${esc(u.location || "")}</div></td>
-      <td>${r ? n1(r.tempC) + "°" : "—"}</td>
-      <td>${r ? n1(r.currentA) : "—"}</td>
-      <td>${r ? n1(r.pressureBar) : "—"}</td>
+      <td>${L(r ? n1(r.tempC) + "°" : "—")}</td>
+      <td>${L(r ? n1(r.currentA) : "—")}</td>
+      <td>${L(r ? n1(r.pressureBar) : "—")}</td>
       <td><span class="pill ${STATE_PILL[st]}">${STATE_LABEL[st]}</span></td>
-      <td class="small muted">${r ? dt(r.ts) : "—"}</td>
+      <td class="small muted">${r ? L(dt(r.ts)) : "—"}</td>
     </tr>`;
   }).join("");
   const al = allAlerts();
   const alertBox = al.length
     ? `<div class="table-wrap" style="border:0"><table><thead><tr><th>الخطورة</th><th>الوحدة</th><th>التنبيه</th><th>الوقت</th></tr></thead><tbody>` +
       al.slice(0, 12).map(a => `<tr><td><span class="pill ${a.severity === "fault" ? "pill--danger" : "pill--warn"}">${a.severity === "fault" ? "خطر" : "تحذير"}</span></td>
-        <td>${esc(a.unit)}</td><td>${esc(a.text)}</td><td class="small muted">${dt(a.ts)}</td></tr>`).join("") +
+        <td>${esc(a.unit)}</td><td>${esc(a.text)}</td><td class="small muted">${L(dt(a.ts))}</td></tr>`).join("") +
       `</tbody></table></div>`
     : `<div class="notice notice--ok"><span>✓</span><span>كل الوحدات جوه الحدود في آخر قراءة.</span></div>`;
   return kpis(state.units) +
@@ -328,7 +340,7 @@ function adminAlerts() {
   if (!al.length) return `<div class="notice notice--ok"><span>✓</span><span>مفيش تنبيهات دلوقتي: كل وحدة في آخر قراءة جوه الحدود المضبوطة.</span></div>`;
   const rows = al.map(a => `<tr>
     <td><span class="pill ${a.severity === "fault" ? "pill--danger" : "pill--warn"}">${a.severity === "fault" ? "خطر" : "تحذير"}</span></td>
-    <td>${esc(a.unit)}</td><td>${esc(a.text)}</td><td class="small muted">${dt(a.ts)}</td></tr>`).join("");
+    <td>${esc(a.unit)}</td><td>${esc(a.text)}</td><td class="small muted">${L(dt(a.ts))}</td></tr>`).join("");
   return `<div class="chart-box"><div class="chart-box__head"><b>تنبيهات آخر قراءة</b><span class="small muted">${al.length} تنبيه</span></div>
     <div class="table-wrap" style="border:0"><table><thead><tr><th>الخطورة</th><th>الوحدة</th><th>التنبيه</th><th>الوقت</th></tr></thead><tbody>${rows}</tbody></table></div>
   </div>

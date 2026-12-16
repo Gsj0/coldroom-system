@@ -185,3 +185,8 @@ svg.chart text{direction:ltr;unicode-bidi:isolate}
 .dl{display:grid;grid-template-columns:auto 1fr;gap:.3rem .8rem;font-size:.9rem;margin:0}
 .dl dt{color:var(--muted)}
 .dl dd{margin:0;font-weight:700}
+
+/* أرقام لاتينية معزولة عن اتجاه النص العربي */
+[dir="ltr"]{unicode-bidi:isolate}
+.chart-legend{display:flex;flex-wrap:wrap;gap:1rem;font-size:.78rem;color:var(--muted);margin-bottom:.5rem}
+.chart-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:.35rem;vertical-align:middle}
