@@ -236,8 +236,8 @@ function clientReports() {
   const [y, m, d] = state.reportDate.split("-").map(Number);
   const from = new Date(y, m - 1, d, 0, 0, 0).getTime();
   const to = from + 24 * 3600 * 1000;
-  const rows = state.units.map(u => {
-    const s = dayStats(u, from, to);
+  const daily = state.units.map(u => ({ u, s: dayStats(u, from, to) }));
+  const rows = daily.map(({ u, s }) => {
     return `<tr><td>${esc(u.name)}</td>${s
       ? `<td>${L(n1(s.tMin) + " / " + n1(s.tAvg) + " / " + n1(s.tMax))}</td>
          <td>${L(n1(s.cAvg) + " / " + n1(s.cMax))}</td>
@@ -246,6 +246,18 @@ function clientReports() {
          <td>${s.alerts ? '<span class="pill pill--warn">' + L(s.alerts) + '</span>' : '<span class="pill pill--ok">0</span>'}</td>`
       : `<td colspan="5" class="muted">لا توجد قراءات في اليوم المختار</td>`}</tr>`;
   }).join("");
+  // نفس التقرير ككروت للموبايل (أقل من 600px)
+  const cards = daily.map(({ u, s }) => `<div class="day-card">
+      <div class="day-card__head"><b>${esc(u.name)}</b>${s
+        ? (s.alerts ? `<span class="pill pill--warn">${L(s.alerts)} تنبيه</span>` : `<span class="pill pill--ok">مفيش تنبيهات</span>`)
+        : ""}</div>
+      ${s ? `<dl class="dl">
+        <dt>حرارة (أقل / متوسط / أعلى)</dt><dd>${L(n1(s.tMin) + " / " + n1(s.tAvg) + " / " + n1(s.tMax))}</dd>
+        <dt>أمبير (متوسط / أعلى)</dt><dd>${L(n1(s.cAvg) + " / " + n1(s.cMax))}</dd>
+        <dt>ضغط (أقل / أعلى)</dt><dd>${L(n1(s.pMin) + " / " + n1(s.pMax))}</dd>
+        <dt>نسبة التشغيل</dt><dd>${L(pct(s.run))}</dd>
+      </dl>` : `<div class="small muted">لا توجد قراءات في اليوم المختار</div>`}
+    </div>`).join("");
 
   // تقرير شهري: لكل وحدة لوحدها، وبس الأيام اللي فيها قراءات فعلاً
   const days = [];
@@ -266,14 +278,14 @@ function clientReports() {
       ? `أيام فيها قراءات: ${L(dayLabel(rows[0].key))} إلى ${L(dayLabel(rows[rows.length - 1].key))} — ${L(rows.length)} يوم`
       : `لا توجد قراءات مسجّلة في آخر ٣٠ يوم`;
     const body = rows.length
-      ? rows.map(r => `<tr><td>${L(dayLabel(r.key))}</td><td>${L(n1(r.avg))}</td><td>${L(n1(r.tMax))}</td><td>${L(n1(r.cMax))}</td>
+      ? rows.map(r => `<tr><td>${L(dayLabel(r.key))}</td><td>${L(n1(r.avg) + " / " + n1(r.tMax))}</td><td>${L(n1(r.cMax))}</td>
           <td>${r.al ? '<span class="pill pill--warn">' + L(r.al) + '</span>' : '<span class="pill pill--ok">0</span>'}</td></tr>`).join("")
-      : `<tr><td colspan="5" class="muted center" style="padding:1.2rem">لا توجد قراءات مسجّلة في آخر ٣٠ يوم</td></tr>`;
+      : `<tr><td colspan="4" class="muted center" style="padding:1.2rem">لا توجد قراءات مسجّلة في آخر ٣٠ يوم</td></tr>`;
     return `<div style="margin-bottom:1.4rem">
       <div class="chart-box__head"><b style="font-size:.95rem">${esc(u.name)}</b></div>
       <div class="small muted" style="margin-bottom:.5rem">${note}</div>
       <div class="table-wrap" style="border:0">
-        <table><thead><tr><th>اليوم</th><th>متوسط الحرارة</th><th>أعلى حرارة</th><th>أعلى أمبير</th><th>تنبيهات</th></tr></thead>
+        <table><thead><tr><th>اليوم</th><th>حرارة (متوسط / أعلى)</th><th>أعلى أمبير</th><th>تنبيهات</th></tr></thead>
         <tbody>${body}</tbody></table>
       </div>
     </div>`;
@@ -286,10 +298,11 @@ function clientReports() {
           <input type="date" id="reportDate" value="${state.reportDate}" style="font-family:inherit;padding:.4rem .6rem;border:1.5px solid var(--line);border-radius:10px">
         </div>
       </div>
-      <div class="table-wrap" style="border:0">
+      <div class="only-wide"><div class="table-wrap" style="border:0">
         <table><thead><tr><th>الوحدة</th><th>حرارة</th><th>أمبير</th><th>ضغط</th><th>تشغيل</th><th>تنبيهات</th></tr></thead>
         <tbody>${rows}</tbody></table>
-      </div>
+      </div></div>
+      <div class="only-narrow">${cards}</div>
     </div>
     <div class="chart-box">
       <div class="chart-box__head"><b>تقرير شهري — آخر ٣٠ يوم</b><span class="small muted">لكل وحدة على حدة</span></div>
