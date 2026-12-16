@@ -6,7 +6,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const n1 = (v) => (isFinite(v) ? (Math.round(v * 10) / 10).toFixed(1) : "—");
 const pct = (v) => (isFinite(v) ? Math.round(v) + "%" : "—");
-const dt = (ts) => new Date(ts).toLocaleString("ar-EG-u-nu-latn", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const dt = (ts) => new Date(ts).toLocaleString("en-GB", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
 const L = (s) => '<span dir="ltr">' + s + "</span>";
 const dayKey = (ts) => { const d = new Date(ts); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const dayLabel = (key) => { const [y, m, d] = key.split("-"); return d + "/" + m; };
@@ -247,32 +247,37 @@ function clientReports() {
       : `<td colspan="5" class="muted">لا توجد قراءات في اليوم المختار</td>`}</tr>`;
   }).join("");
 
-  // تقرير شهري: بس الأيام اللي فيها قراءات فعلاً
+  // تقرير شهري: لكل وحدة لوحدها، وبس الأيام اللي فيها قراءات فعلاً
   const days = [];
   const today = new Date();
   for (let i = 29; i >= 0; i--) {
     const dd = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
     days.push(dayKey(dd.getTime()));
   }
-  const withData = [];
-  days.forEach(key => {
-    const [yy, mm, dd] = key.split("-").map(Number);
-    const f = new Date(yy, mm - 1, dd).getTime(), t2 = f + 24 * 3600 * 1000;
-    let tSum = 0, tN = 0, tMax = -Infinity, cMax = 0, al = 0;
-    state.units.forEach(u => {
-      const s = dayStats(u, f, t2);
-      if (!s) return;
-      tSum += s.tAvg * s.n; tN += s.n; tMax = Math.max(tMax, s.tMax); cMax = Math.max(cMax, s.cMax); al += s.alerts;
+  const monthlyBlocks = state.units.map(u => {
+    const rows = [];
+    days.forEach(key => {
+      const [yy, mm, dd] = key.split("-").map(Number);
+      const f = new Date(yy, mm - 1, dd).getTime(), t2 = f + 24 * 3600 * 1000;
+      const st = dayStats(u, f, t2);
+      if (st) rows.push({ key, avg: st.tAvg, tMax: st.tMax, cMax: st.cMax, al: st.alerts });
     });
-    if (tN) withData.push({ key, avg: tSum / tN, tMax, cMax, al });
-  });
-  const monthly = withData.length
-    ? withData.map(r => `<tr><td>${L(dayLabel(r.key))}</td><td>${L(n1(r.avg))}</td><td>${L(n1(r.tMax))}</td><td>${L(n1(r.cMax))}</td>
-        <td>${r.al ? '<span class="pill pill--warn">' + L(r.al) + '</span>' : '<span class="pill pill--ok">0</span>'}</td></tr>`).join("")
-    : `<tr><td colspan="5" class="muted center" style="padding:1.2rem">لا توجد قراءات مسجّلة في آخر ٣٠ يوم</td></tr>`;
-  const rangeNote = withData.length
-    ? `أيام فيها قراءات: ${L(dayLabel(withData[0].key))} إلى ${L(dayLabel(withData[withData.length - 1].key))} — ${L(withData.length)} يوم`
-    : `مفيش قراءات في آخر ٣٠ يوم`;
+    const note = rows.length
+      ? `أيام فيها قراءات: ${L(dayLabel(rows[0].key))} إلى ${L(dayLabel(rows[rows.length - 1].key))} — ${L(rows.length)} يوم`
+      : `لا توجد قراءات مسجّلة في آخر ٣٠ يوم`;
+    const body = rows.length
+      ? rows.map(r => `<tr><td>${L(dayLabel(r.key))}</td><td>${L(n1(r.avg))}</td><td>${L(n1(r.tMax))}</td><td>${L(n1(r.cMax))}</td>
+          <td>${r.al ? '<span class="pill pill--warn">' + L(r.al) + '</span>' : '<span class="pill pill--ok">0</span>'}</td></tr>`).join("")
+      : `<tr><td colspan="5" class="muted center" style="padding:1.2rem">لا توجد قراءات مسجّلة في آخر ٣٠ يوم</td></tr>`;
+    return `<div style="margin-bottom:1.4rem">
+      <div class="chart-box__head"><b style="font-size:.95rem">${esc(u.name)}</b></div>
+      <div class="small muted" style="margin-bottom:.5rem">${note}</div>
+      <div class="table-wrap" style="border:0">
+        <table><thead><tr><th>اليوم</th><th>متوسط الحرارة</th><th>أعلى حرارة</th><th>أعلى أمبير</th><th>تنبيهات</th></tr></thead>
+        <tbody>${body}</tbody></table>
+      </div>
+    </div>`;
+  }).join("");
 
   return `<div class="chart-box">
       <div class="chart-box__head">
@@ -282,17 +287,13 @@ function clientReports() {
         </div>
       </div>
       <div class="table-wrap" style="border:0">
-        <table><thead><tr><th>الوحدة</th><th>حرارة (أقل / متوسط / أعلى)</th><th>أمبير (متوسط / أعلى)</th><th>ضغط (أقل / أعلى)</th><th>نسبة التشغيل</th><th>تنبيهات</th></tr></thead>
+        <table><thead><tr><th>الوحدة</th><th>حرارة</th><th>أمبير</th><th>ضغط</th><th>تشغيل</th><th>تنبيهات</th></tr></thead>
         <tbody>${rows}</tbody></table>
       </div>
     </div>
     <div class="chart-box">
-      <div class="chart-box__head"><b>تقرير شهري — آخر ٣٠ يوم</b><span class="small muted">متوسط كل الوحدات</span></div>
-      <div class="small muted" style="margin-bottom:.6rem">${rangeNote}</div>
-      <div class="table-wrap" style="border:0">
-        <table><thead><tr><th>اليوم</th><th>متوسط الحرارة</th><th>أعلى حرارة</th><th>أعلى أمبير</th><th>تنبيهات</th></tr></thead>
-        <tbody>${monthly}</tbody></table>
-      </div>
+      <div class="chart-box__head"><b>تقرير شهري — آخر ٣٠ يوم</b><span class="small muted">لكل وحدة على حدة</span></div>
+      ${monthlyBlocks}
     </div>`;
 }
 
