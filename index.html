@@ -8,9 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css?v=5">
+<link rel="stylesheet" href="site.css?v=6">
 <link rel="icon" href="logo.png">
-<script src="config.js?v=5"></script>
+<script src="config.js?v=6"></script>
 </head>
 <body>
 
@@ -212,7 +212,8 @@
               <textarea id="cMsg" name="message" placeholder="النشاط، المقاس التقريبي، المكان"></textarea>
             </div>
             <button class="btn btn--block" type="submit">إرسال على واتساب</button>
-            <p class="small muted" style="margin:.7rem 0 0">الرسالة بتتفتح في واتساب على رقم الشركة، مفيش بيانات بتتخزن على الموقع.</p>
+            <button class="btn btn--ghost btn--block" type="button" id="mailBtn" style="margin-top:.6rem">أو ابعت نفس الطلب على الإيميل</button>
+            <p class="small muted" style="margin:.7rem 0 0">واتساب بيفتح المحادثة على رقم الشركة <span class="num" dir="ltr">01070565965</span> والرسالة مكتوبة جاهزة، وبعدها بتضغط إرسال. لو واتساب مش متاح على جهازك، استخدم زر الإيميل. مفيش بيانات بتتخزن على الموقع.</p>
           </form>
         </div>
         <div>
@@ -308,6 +309,16 @@
     var msg = document.getElementById('cMsg').value.trim();
     var text = 'طلب من الموقع\nالاسم: ' + name + '\nالموبايل: ' + phone + '\nنوع الطلب: ' + type + (msg ? '\nتفاصيل: ' + msg : '');
     window.open('https://wa.me/' + (B.whatsapp || '') + '?text=' + encodeURIComponent(text), '_blank');
+  });
+
+  document.getElementById('mailBtn').addEventListener('click', function(){
+    var name = document.getElementById('cName').value.trim();
+    var phone = document.getElementById('cPhone').value.trim();
+    if (!name || !phone) { alert('اكتب الاسم ورقم الموبايل.'); return; }
+    var type = document.getElementById('cType').value;
+    var msg = document.getElementById('cMsg').value.trim();
+    var body = 'الاسم: ' + name + '\nالموبايل: ' + phone + '\nنوع الطلب: ' + type + (msg ? '\nتفاصيل: ' + msg : '');
+    window.location.href = 'mailto:' + (B.email || '') + '?subject=' + encodeURIComponent('طلب من الموقع - ' + type) + '&body=' + encodeURIComponent(body);
   });
 })();
 </script>
