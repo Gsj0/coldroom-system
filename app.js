@@ -8,6 +8,8 @@ const n1 = (v) => (isFinite(v) ? (Math.round(v * 10) / 10).toFixed(1) : "—");
 const pct = (v) => (isFinite(v) ? Math.round(v) + "%" : "—");
 const dt = (ts) => new Date(ts).toLocaleString("en-GB", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
 const L = (s) => '<span dir="ltr">' + s + "</span>";
+const pair = (label, v) => label + " " + L(n1(v));
+const trio = (pairs) => pairs.map(x => pair(x[0], x[1])).join(" · ");
 const dayKey = (ts) => { const d = new Date(ts); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const dayLabel = (key) => { const [y, m, d] = key.split("-"); return d + "/" + m; };
 const STATE_LABEL = { ok: "تمام", warn: "تحذير", fault: "خطر", unknown: "مفيش قراءة" };
@@ -239,9 +241,9 @@ function clientReports() {
   const daily = state.units.map(u => ({ u, s: dayStats(u, from, to) }));
   const rows = daily.map(({ u, s }) => {
     return `<tr><td>${esc(u.name)}</td>${s
-      ? `<td>${L(n1(s.tMin) + " / " + n1(s.tAvg) + " / " + n1(s.tMax))}</td>
-         <td>${L(n1(s.cAvg) + " / " + n1(s.cMax))}</td>
-         <td>${L(n1(s.pMin) + " / " + n1(s.pMax))}</td>
+      ? `<td>${trio([["أقل", s.tMin], ["متوسط", s.tAvg], ["أعلى", s.tMax]])}</td>
+         <td>${trio([["متوسط", s.cAvg], ["أعلى", s.cMax]])}</td>
+         <td>${trio([["أقل", s.pMin], ["أعلى", s.pMax]])}</td>
          <td>${L(pct(s.run))}</td>
          <td>${s.alerts ? '<span class="pill pill--warn">' + L(s.alerts) + '</span>' : '<span class="pill pill--ok">0</span>'}</td>`
       : `<td colspan="5" class="muted">لا توجد قراءات في اليوم المختار</td>`}</tr>`;
@@ -252,9 +254,9 @@ function clientReports() {
         ? (s.alerts ? `<span class="pill pill--warn">${L(s.alerts)} تنبيه</span>` : `<span class="pill pill--ok">مفيش تنبيهات</span>`)
         : ""}</div>
       ${s ? `<dl class="dl">
-        <dt>حرارة (أقل / متوسط / أعلى)</dt><dd>${L(n1(s.tMin) + " / " + n1(s.tAvg) + " / " + n1(s.tMax))}</dd>
-        <dt>أمبير (متوسط / أعلى)</dt><dd>${L(n1(s.cAvg) + " / " + n1(s.cMax))}</dd>
-        <dt>ضغط (أقل / أعلى)</dt><dd>${L(n1(s.pMin) + " / " + n1(s.pMax))}</dd>
+        <dt>حرارة</dt><dd>${trio([["أقل", s.tMin], ["متوسط", s.tAvg], ["أعلى", s.tMax]])}</dd>
+        <dt>أمبير</dt><dd>${trio([["متوسط", s.cAvg], ["أعلى", s.cMax]])}</dd>
+        <dt>ضغط</dt><dd>${trio([["أقل", s.pMin], ["أعلى", s.pMax]])}</dd>
         <dt>نسبة التشغيل</dt><dd>${L(pct(s.run))}</dd>
       </dl>` : `<div class="small muted">لا توجد قراءات في اليوم المختار</div>`}
     </div>`).join("");
@@ -278,14 +280,14 @@ function clientReports() {
       ? `أيام فيها قراءات: ${L(dayLabel(rows[0].key))} إلى ${L(dayLabel(rows[rows.length - 1].key))} — ${L(rows.length)} يوم`
       : `لا توجد قراءات مسجّلة في آخر ٣٠ يوم`;
     const body = rows.length
-      ? rows.map(r => `<tr><td>${L(dayLabel(r.key))}</td><td>${L(n1(r.avg) + " / " + n1(r.tMax))}</td><td>${L(n1(r.cMax))}</td>
+      ? rows.map(r => `<tr><td>${L(dayLabel(r.key))}</td><td>${trio([["متوسط", r.avg], ["أعلى", r.tMax]])}</td><td>${L(n1(r.cMax))}</td>
           <td>${r.al ? '<span class="pill pill--warn">' + L(r.al) + '</span>' : '<span class="pill pill--ok">0</span>'}</td></tr>`).join("")
       : `<tr><td colspan="4" class="muted center" style="padding:1.2rem">لا توجد قراءات مسجّلة في آخر ٣٠ يوم</td></tr>`;
     return `<div style="margin-bottom:1.4rem">
       <div class="chart-box__head"><b style="font-size:.95rem">${esc(u.name)}</b></div>
       <div class="small muted" style="margin-bottom:.5rem">${note}</div>
       <div class="table-wrap" style="border:0">
-        <table><thead><tr><th>اليوم</th><th>حرارة (متوسط / أعلى)</th><th>أعلى أمبير</th><th>تنبيهات</th></tr></thead>
+        <table><thead><tr><th>اليوم</th><th>حرارة</th><th>أعلى أمبير</th><th>تنبيهات</th></tr></thead>
         <tbody>${body}</tbody></table>
       </div>
     </div>`;
