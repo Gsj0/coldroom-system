@@ -23,9 +23,9 @@ export function drawLineChart(host, opts) {
   host.innerHTML = "";
   const W = 720, H = opts.height || 220;
   const padL = 46, padR = 12, padT = 14, padB = 26;
-  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", preserveAspectRatio: "none", role: "img" });
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", preserveAspectRatio: "none", role: "img", direction: "ltr", style: "direction:ltr" });
   if (points.length < 2) {
-    const t = el("text", { x: W / 2, y: H / 2, "text-anchor": "middle", fill: "#5C7075", "font-size": "14", "font-family": "inherit" });
+    const t = el("text", { x: W / 2, y: H / 2, "text-anchor": "middle", fill: "#5C7075", "font-size": "14", "font-family": "inherit", direction: "ltr" });
     t.textContent = "مفيش قراءات كفاية في الفترة دي";
     svg.appendChild(t);
     host.appendChild(svg);
@@ -46,7 +46,7 @@ export function drawLineChart(host, opts) {
     const v = minY + ((maxY - minY) * i) / 4;
     const y = sy(v);
     svg.appendChild(el("line", { x1: padL, y1: y, x2: W - padR, y2: y, stroke: "#E4EDEF", "stroke-width": 1 }));
-    const lbl = el("text", { x: padL - 6, y: y + 4, "text-anchor": "end", fill: "#7C8F93", "font-size": "11" });
+    const lbl = el("text", { x: padL - 6, y: y + 4, "text-anchor": "end", fill: "#7C8F93", "font-size": "11", direction: "ltr", style: "direction:ltr;unicode-bidi:isolate" });
     lbl.textContent = (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1));
     svg.appendChild(lbl);
   }
@@ -55,7 +55,7 @@ export function drawLineChart(host, opts) {
     const y = sy(t.value);
     svg.appendChild(el("line", { x1: padL, y1: y, x2: W - padR, y2: y, stroke: t.color || "#C0392B", "stroke-width": 1.2, "stroke-dasharray": "6 5", opacity: .75 }));
     if (t.label) {
-      const lb = el("text", { x: W - padR - 2, y: y - 5, "text-anchor": "end", fill: t.color || "#C0392B", "font-size": "10" });
+      const lb = el("text", { x: W - padR - 2, y: y - 5, "text-anchor": "end", fill: t.color || "#C0392B", "font-size": "10", direction: "ltr", style: "direction:ltr;unicode-bidi:isolate" });
       lb.textContent = t.label;
       svg.appendChild(lb);
     }
@@ -80,7 +80,7 @@ export function drawLineChart(host, opts) {
   for (let i = 0; i <= ticks; i++) {
     const ts = minX + ((maxX - minX) * i) / ticks;
     const x = sx(ts);
-    const lb = el("text", { x, y: H - 8, "text-anchor": i === 0 ? "start" : i === ticks ? "end" : "middle", fill: "#7C8F93", "font-size": "11" });
+    const lb = el("text", { x, y: H - 8, "text-anchor": i === 0 ? "start" : i === ticks ? "end" : "middle", fill: "#7C8F93", "font-size": "11", direction: "ltr", style: "direction:ltr;unicode-bidi:isolate" });
     lb.textContent = fmtTime(ts, opts.xMode || "day");
     svg.appendChild(lb);
   }
