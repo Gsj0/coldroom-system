@@ -1,7 +1,7 @@
 :root{
-  --primary:#0B5C66; --primary-dark:#073F46; --accent:#F2A63B; --ice:#E8F4F6;
-  --ink:#12262B; --muted:#5C7075; --ok:#1E8E5A; --warn:#C77A11; --danger:#C0392B;
-  --line:#D7E3E5; --bg:#F6FAFB; --radius:16px; --shadow:0 10px 30px rgba(9,45,52,.08);
+  --primary:#1F4E6B; --primary-dark:#14364B; --accent:#5AA9D6; --ice:#EAF3F8;
+  --ink:#10222C; --muted:#5C7075; --ok:#1E8E5A; --warn:#C77A11; --danger:#C0392B;
+  --line:#D5E2E8; --bg:#F5F9FB; --radius:16px; --shadow:0 10px 30px rgba(9,45,52,.08);
   --font:"Cairo","Tajawal",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
 }
 *{box-sizing:border-box}
@@ -204,3 +204,17 @@ svg.chart text{direction:ltr;unicode-bidi:isolate}
 .day-card{border:1px solid var(--line);border-radius:12px;padding:.85rem;margin-bottom:.7rem;background:#fff}
 .day-card__head{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.6rem}
 .day-card .dl{grid-template-columns:1fr auto;font-size:.85rem;gap:.35rem .6rem}
+
+/* العلامة التجارية */
+.brand__mark img{object-fit:contain;padding:3px;background:#fff}
+.brand__name{font-weight:800;letter-spacing:.02em}
+.hero__media{border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow);background:#fff}
+.hero__media img{width:100%;height:auto;display:block}
+.hero__media figcaption{font-size:.8rem;color:var(--muted);padding:.55rem .8rem;border-top:1px solid var(--line);background:#fff}
+.store-card{background:linear-gradient(160deg,var(--primary),var(--primary-dark));color:#fff;border-radius:16px;padding:1.4rem}
+.store-card h3{color:#fff}
+.store-card p{color:#cfe3ee}
+.store-card .btn{background:#fff;color:var(--primary-dark)}
+.store-card .btn:hover{background:var(--accent);color:#0d2534}
+.cat-list{display:flex;flex-wrap:wrap;gap:.5rem;padding:0;margin:1rem 0 0;list-style:none}
+.cat-list li{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:.35rem .8rem;font-size:.85rem}

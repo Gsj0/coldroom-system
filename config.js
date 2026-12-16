@@ -3,37 +3,36 @@
    كل اسم أو رقم أو لوجو أو لون في الموقع بيتقري من هنا.
    ============================================================ */
 window.BRAND = {
-  nameAr: "شركة التبريد المصرية",
-  nameEn: "Cold Rooms Co.",
-  tagline: "تأسيس غرف تبريد وتجميد للمصانع والشركات",
-  logoText: "تبريد",              // يظهر جوه مربع اللوجو لو مفيش صورة
-  logoImage: "",                   // مثال: "assets/logo.png" — سيبه فاضي لو مفيش صورة
-  phone: "+20 100 000 0000",       // يظهر للزائر
-  phoneHref: "+201000000000",      // اللي بيتفتح لما يدوس
-  whatsapp: "201000000000",        // من غير + ومن غير 00
-  email: "info@example.com",
-  address: "المعادي، القاهرة",
-  hours: "السبت - الخميس، 9 ص إلى 6 م",
-  founded: "2015",
-  social: { facebook: "", instagram: "" },
+  nameAr: "El FAHD",                       // الاسم زي ما هو مكتوب عند الشركة (لاتيني)
+  nameFull: "El FAHD Company",
+  tagline: "حلول تبريد ذكية لمستقبل أكثر كفاءة",
+  logoText: "EF",
+  logoImage: "logo.png",                    // لوجو الشركة (خلفية شفافة)
+  phone: "01070565965",
+  phoneHref: "+201070565965",
+  whatsapp: "201070565965",
+  email: "factcoolingtech@gmail.com",
+  address: "شبرا الخيمة - منطي، بجانب مسجد التقوى",
+  hours: "مفتوح دايماً",
+  founded: "2008",
+  store: { name: "متجر الشركة", url: "https://factcooling.org", label: "Factcooling.org" },
   colors: {
-    primary: "#0B5C66",
-    primaryDark: "#073F46",
-    accent: "#F2A63B",
-    ice: "#E8F4F6",
-    ink: "#12262B",
+    primary: "#1F4E6B",
+    primaryDark: "#14364B",
+    accent: "#5AA9D6",
+    ice: "#EAF3F8",
+    ink: "#10222C",
     muted: "#5C7075",
     ok: "#1E8E5A",
     warn: "#C77A11",
     danger: "#C0392B",
-    line: "#D7E3E5",
-    bg: "#F6FAFB"
+    line: "#D5E2E8",
+    bg: "#F5F9FB"
   }
 };
 
 /* ============================================================
-   إعدادات Firebase — تُملأ بعد إنشاء المشروع
-   سيبها فاضية لو عايز الموقع يشتغل بوضع العرض التجريبي المحلي.
+   إعدادات Firebase
    ============================================================ */
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyBNLrNIv5HjDfMHDbQMa0f7Eone7w2zYno",
