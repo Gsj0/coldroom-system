@@ -1,4 +1,4 @@
-import { getApi, mode, unitState, alertsFor, makeReading, DEFAULTS } from "./data.js";
+import { getApi, mode, unitState, alertsFor, DEFAULTS } from "./data.js";
 import { drawLineChart, bucket } from "./charts.js";
 
 /* ---------- أدوات ---------- */
@@ -22,7 +22,7 @@ const METRICS = {
 
 const state = {
   api: null, session: null, tab: "overview", metric: "temp", range: 24,
-  clients: [], units: [], readings: [], ticker: null, reportDate: dayKey(Date.now())
+  clients: [], units: [], readings: [], reportDate: dayKey(Date.now())
 };
 
 /* ---------- إقلاع ---------- */
@@ -35,8 +35,8 @@ async function boot() {
   });
   state.api = await getApi();
   const m = mode();
-  $("#modePill").textContent = m === "firebase" ? "Firebase" : "عرض تجريبي";
-  if (m === "firebase") { $("#demoBanner").className = "notice notice--warn"; }
+  $("#modePill").textContent = m === "firebase" ? "متصل" : "عرض محلي";
+  if (m === "firebase") { $("#demoBanner").classList.add("hidden"); }
   if (m === "demo") {
     const hint = $("#demoHint");
     hint.classList.remove("hidden");
@@ -85,7 +85,6 @@ async function enterApp(sess) {
   await loadAll();
   renderTabs();
   render();
-  startTicker();
 }
 
 async function loadAll() {
@@ -102,6 +101,13 @@ async function loadAll() {
   Object.values(state.byUnit).forEach(arr => arr.sort((a, b) => a.ts - b.ts));
 }
 
+function noReadingsNotice(units) {
+  const missing = (units || state.units).filter(u => !lastOf(u.id));
+  if (!missing.length) return "";
+  const names = missing.map(u => esc(u.name)).join("، ");
+  return `<div class="notice notice--info"><span>ℹ</span><span>لسه مفيش قراءات من: <b>${names}</b>. القراءات بتبدأ تظهر أول ما الجهاز يشتغل ويتوصل بالنت.</span></div>`;
+}
+
 function lastOf(unitId) {
   const arr = state.byUnit[unitId] || [];
   return arr.length ? arr[arr.length - 1] : null;
@@ -110,7 +116,7 @@ function lastOf(unitId) {
 /* ---------- تبويبات ---------- */
 function tabsFor(role) {
   return role === "admin"
-    ? [["overview", "نظرة عامة"], ["alerts", "التنبيهات"], ["manage", "العملاء والوحدات"], ["thresholds", "الحدود"], ["demo", "البيانات التجريبية"]]
+    ? [["overview", "نظرة عامة"], ["alerts", "التنبيهات"], ["manage", "العملاء والوحدات"], ["thresholds", "الحدود"]]
     : [["overview", "وحداتي"], ["reports", "التقارير"]];
 }
 function renderTabs() {
@@ -130,7 +136,6 @@ function render() {
   else if (state.tab === "alerts") root.innerHTML = adminAlerts();
   else if (state.tab === "manage") root.innerHTML = adminManage();
   else if (state.tab === "thresholds") root.innerHTML = adminThresholds();
-  else if (state.tab === "demo") root.innerHTML = adminDemo();
   else if (state.tab === "reports") root.innerHTML = clientReports();
   wire();
 }
@@ -213,7 +218,7 @@ function chartSection(units) {
 
 function clientOverview() {
   if (!state.units.length) return `<div class="empty">مفيش وحدات مربوطة بحسابك لحد الآن.<br>كلّم إدارة الشركة تضيف وحدتك.</div>`;
-  return kpis(state.units) + `<div class="unit-grid" style="margin-bottom:1.4rem">${state.units.map(unitCard).join("")}</div>` + chartSection(state.units);
+  return noReadingsNotice(state.units) + kpis(state.units) + `<div class="unit-grid" style="margin-bottom:1.4rem">${state.units.map(unitCard).join("")}</div>` + chartSection(state.units);
 }
 
 /* ---------- تقارير العميل ---------- */
@@ -322,7 +327,7 @@ function allAlerts() {
 function adminOverview() {
   if (!state.units.length) return `<div class="empty">
     <b>مفيش عملاء أو وحدات لسه.</b><br>
-    ابدأ من تبويب «البيانات التجريبية» لإنشاء عملاء ووحدات وقراءات للعرض، أو ضيف عميل من «العملاء والوحدات».
+    ابدأ من «العملاء والوحدات»: ضيف العميل الأول، وبعده ضيف وحداته.
   </div>`;
   const clientName = (id) => (state.clients.find(c => c.id === id) || {}).name || "—";
   const rows = state.units.map(u => {
@@ -432,22 +437,6 @@ function adminThresholds() {
   return `<div class="notice notice--info"><span>ℹ</span><span>الحدود دي بتحدد حالة الوحدة والتنبيهات: أي قراءة برّه المدى تتحول تحذير، والانحراف الكبير يتحول خطر.</span></div>` + rows;
 }
 
-function adminDemo() {
-  const m = mode();
-  return `<div class="chart-box">
-    <div class="chart-box__head"><b>البيانات التجريبية</b><span class="pill badge-demo">مهم للعرض</span></div>
-    <p class="small muted">النظام في المرحلة الأولى بيشتغل على قراءات مولّدة آليًا، عشان الجرافات والتقارير تبان حقيقية قبل ما أجهزة ESP32 تتركب في المرحلة التانية.</p>
-    <div class="row-actions">
-      <button class="btn" id="seedBtn">إنشاء عملاء ووحدات وقراءات ٧ أيام</button>
-      <button class="btn btn--ghost" id="tickBtn">${state.ticker ? "إيقاف التوليد كل دقيقة" : "تشغيل توليد قراءة كل دقيقة"}</button>
-      ${m === "demo" ? '<button class="btn btn--ghost" id="resetBtn">مسح البيانات المحلية وإعادة التهيئة</button>' : ""}
-    </div>
-    <div id="seedMsg" class="notice hidden" style="margin-top:.9rem"></div>
-    <p class="small muted" style="margin-top:1rem">وضع التشغيل الحالي: <b>${m === "firebase" ? "Firebase (قاعدة بيانات حقيقية)" : "عرض محلي في المتصفح"}</b>.
-    ${m === "firebase" ? "القراءات بتتكتب في قاعدة البيانات بصلاحية الأدمن، والعميل بيقرا وحداته بس." : "مفيش قاعدة بيانات متوصلة، فكل حاجة محفوظة في المتصفح."}</p>
-  </div>`;
-}
-
 /* ---------- ربط الأحداث ---------- */
 function wire() {
   const ms = $("#metricSeg");
@@ -513,76 +502,6 @@ function wire() {
     finally { b.disabled = false; }
   });
 
-  const sb = $("#seedBtn");
-  if (sb) sb.onclick = seedDemoData;
-  const tb = $("#tickBtn");
-  if (tb) tb.onclick = () => { if (state.ticker) { clearInterval(state.ticker); state.ticker = null; } else startTicker(true); render(); };
-  const rb = $("#resetBtn");
-  if (rb) rb.onclick = async () => { if (confirm("هتمسح البيانات المحلية وتبدأ من جديد. متأكد؟")) { await state.api.resetDemo(); location.reload(); } };
-}
-
-/* ---------- مولد البيانات ---------- */
-async function seedDemoData() {
-  const msg = $("#seedMsg"), btn = $("#seedBtn");
-  btn.disabled = true; btn.textContent = "بيتولد…";
-  msg.className = "notice notice--info"; msg.textContent = "بيتعمل عملاء ووحدات…"; msg.classList.remove("hidden");
-  try {
-    const specs = [
-      { name: "مصنع النيل للأغذية", contact: "م. أحمد سامي", phone: "01000000001", email: "client1@coldroom.demo", password: "client1234" },
-      { name: "مخازن الدلتا", contact: "أ. منى فؤاد", phone: "01000000002", email: "client2@coldroom.demo", password: "client1234" }
-    ];
-    const created = [];
-    for (const s of specs) {
-      try { created.push(await state.api.createClient(s)); } catch (e) { /* موجود بالفعل */ }
-    }
-    await loadAll();
-    const c1 = state.clients.find(c => c.name === "مصنع النيل للأغذية") || state.clients[0];
-    const c2 = state.clients.find(c => c.name === "مخازن الدلتا") || state.clients[1] || c1;
-    if (!c1) throw new Error("مش قادر أنشئ عميل");
-    const unitSpecs = [
-      { clientId: c1.id, name: "غرفة تبريد ١", location: "خط الإنتاج A", thresholds: { tempMin: 0, tempMax: 5, currentMin: 2, currentMax: 9, pressureMin: 2.6, pressureMax: 6.4 } },
-      { clientId: c1.id, name: "غرفة تجميد ١", location: "مخزن التجميد", thresholds: { tempMin: -22, tempMax: -16, currentMin: 2.5, currentMax: 11, pressureMin: 1.4, pressureMax: 4.2 } },
-      { clientId: c2.id, name: "غرفة تبريد أ", location: "مخزن الدلتا", thresholds: { tempMin: 1, tempMax: 7, currentMin: 1.5, currentMax: 8, pressureMin: 2.4, pressureMax: 6.2 } }
-    ];
-    await loadAll();
-    const existing = new Set(state.units.map(u => u.name));
-    for (const s of unitSpecs) { if (!existing.has(s.name)) await state.api.createUnit(s); }
-    await loadAll();
-    msg.textContent = "بيتولد قراءات ٧ أيام…";
-    const now = Date.now(), step = 10 * 60 * 1000;
-    const all = [];
-    let i = 0;
-    for (const u of state.units) {
-      for (let t = now - 7 * 24 * 3600 * 1000; t <= now; t += step) all.push(makeReading(u, t, i++));
-    }
-    if (state.api.addReadingsBulk) await state.api.addReadingsBulk(all);
-    else for (const r of all) await state.api.addReading(r);
-    await loadAll(); render();
-    const done = document.getElementById("seedMsg");
-    if (done) {
-      done.className = "notice notice--ok";
-      done.innerHTML = "تم. العملاء: <span dir=ltr>client1@coldroom.demo / client1234</span> و <span dir=ltr>client2@coldroom.demo / client1234</span> — " + all.length + " قراءة.";
-    }
-  } catch (err) {
-    msg.className = "notice notice--danger";
-    msg.textContent = "حصل خطأ: " + (err.message || err.code || err);
-  } finally { btn.disabled = false; btn.textContent = "إنشاء عملاء ووحدات وقراءات ٧ أيام"; }
-}
-
-function startTicker(force) {
-  if (state.session.role !== "admin") return;
-  if (state.ticker && !force) return;
-  if (state.ticker) clearInterval(state.ticker);
-  state.ticker = setInterval(async () => {
-    if (!state.units.length) return;
-    const now = Date.now();
-    for (const u of state.units) {
-      const prev = (state.byUnit[u.id] || []).length;
-      const r = makeReading(u, now, prev + 1);
-      try { await state.api.addReading(r); (state.byUnit[u.id] ||= []).push(r); } catch (e) {}
-    }
-    if (state.tab === "overview" || state.tab === "alerts") render();
-  }, 60 * 1000);
 }
 
 boot().catch(err => {
