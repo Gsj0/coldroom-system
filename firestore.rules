@@ -1,8 +1,10 @@
 rules_version = '2';
 
 // قواعد أمان قاعدة البيانات — الحماية هنا في القاعدة نفسها، مش في الواجهة.
-// الفكرة: كل مستخدم عنده مستند في users فيه role (admin أو client).
-// العميل بيقرا بياناته هو بس. الأدمن بيقرا كل حاجة وهو الوحيد اللي بيضيف وحدات أو يغيّر حدود.
+// كل مستخدم عنده مستند في users فيه role:
+//   admin  = كل حاجة
+//   client = بيقرا عملاءه ووحداته وقراءاته بس
+//   device = حساب الجهاز (ESP32): بيكتب قراءات لوحدته هو بس، ومش بيقرا أي حاجة تانية
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -18,6 +20,24 @@ service cloud.firestore {
     function myClientId() {
       return me().clientId;
     }
+    function isDevice() {
+      return signedIn() && me().role == 'device';
+    }
+    function myUnitId() {
+      return me().unitId;
+    }
+
+    // شكل القراءة المسموح للجهاز: الخمس حقول دي بس، وبنفس الأنواع
+    function validReading() {
+      return request.resource.data.keys().hasOnly(['ts', 'tempC', 'currentA', 'pressureBar', 'compressorOn'])
+        && request.resource.data.ts is int
+        && request.resource.data.ts > 1600000000000        // مللي ثانية، بعد 2020
+        && request.resource.data.ts < 4102444800000        // قبل 2100
+        && request.resource.data.tempC is number
+        && request.resource.data.currentA is number
+        && request.resource.data.pressureBar is number
+        && request.resource.data.compressorOn is bool;
+    }
 
     // ملفات المستخدمين: كل واحد يقرا ملفه، والأدمن يقرا ويكتب الكل
     match /users/{uid} {
@@ -32,16 +52,20 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
-    // الوحدات: العميل يقرا وحداته، الأدمن يقرا ويضيف ويعدّل الكل
+    // الوحدات: العميل يقرا وحداته، الأدمن الكل، الجهاز يقرا وحدته هو بس
     match /units/{unitId} {
-      allow read: if isAdmin() || (signedIn() && resource.data.clientId == myClientId());
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.clientId == myClientId())
+        || (isDevice() && myUnitId() == unitId);
       allow create, update, delete: if isAdmin();
 
-      // القراءات: نفس منطق الوحدة الأم
+      // القراءات: العميل يقرا قراءات وحداته، الأدمن الكل،
+      // والجهاز بيكتب قراءة جديدة لوحدته هو بس — ومش بيعدّل ولا بيمسح
       match /readings/{readingId} {
         allow read: if isAdmin() ||
           (signedIn() && get(/databases/$(database)/documents/units/$(unitId)).data.clientId == myClientId());
-        allow create, update, delete: if isAdmin();
+        allow create: if isAdmin() || (isDevice() && myUnitId() == unitId && validReading());
+        allow update, delete: if isAdmin();
       }
     }
 
